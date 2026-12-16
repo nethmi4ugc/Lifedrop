@@ -9,63 +9,125 @@ package GUI;
 import java.sql.*;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
-import GUI.DBConnection;
 
 public class Donors extends javax.swing.JFrame {
 
-    int currentPage = 1;
-    int pageSize = 15;
-    String selectedDonorId = "";
+    private static final java.util.logging.Logger logger =
+            java.util.logging.Logger.getLogger(Donors.class.getName());
+    private static final int PAGE_SIZE = 15;
+    private int currentPage = 1;
+    private boolean filtersReady;
 
     public Donors() {
         initComponents();
         setLocationRelativeTo(null);
+
+        for (JComboBox<String> filter : java.util.List.of(jComboBox1, jComboBox2, jComboBox3)) {
+            filter.insertItemAt("All", 0);
+            filter.setSelectedIndex(0);
+        }
+        jButton2.addActionListener(event -> loadDonors(currentPage - 1));
+        jButton3.addActionListener(event -> loadDonors(2));
+        jButton4.addActionListener(event -> loadDonors(3));
+        jButton5.addActionListener(event -> loadDonors(currentPage + 1));
+        jButton6.addActionListener(event -> loadDonors(1));
+        updatePaging(0, false);
+        filtersReady = true;
         loadDonors();
     }
 
-    // Load all donors into table with filters
     public void loadDonors() {
-        try {
-            Connection con = DBConnection.getConnection();
-            String search = jTextField1.getText().trim();
-            String bg = jComboBox1.getSelectedItem().toString();
-            String elig = jComboBox2.getSelectedItem().toString();
-            String city = jComboBox3.getSelectedItem().toString();
+        loadDonors(1);
+    }
 
-            String sql = "SELECT donor_id, full_name, nic, blood_group, phone, city, last_donation, next_eligible, status FROM donors WHERE 1=1";
-            if (!search.isEmpty()) sql += " AND (full_name LIKE '%" + search + "%' OR donor_id LIKE '%" + search + "%' OR nic LIKE '%" + search + "%')";
-            if (!bg.equals("All")) sql += " AND blood_group='" + bg + "'";
-            if (!elig.equals("All")) sql += " AND status='" + elig + "'";
-            if (!city.equals("All")) sql += " AND city='" + city + "'";
+    private void loadDonors(int page) {
+        if (!filtersReady || page < 1) {
+            return;
+        }
+        String search = jTextField1.getText().trim();
+        String bloodGroup = (String) jComboBox2.getSelectedItem();
+        String eligibility = (String) jComboBox1.getSelectedItem();
+        String city = (String) jComboBox3.getSelectedItem();
+        String sql = """
+                SELECT donor_id, full_name, nic, blood_group, phone, city,
+                       last_donation, next_eligible, status
+                FROM donors
+                WHERE (? = '' OR full_name LIKE ? OR donor_id LIKE ? OR nic LIKE ?)
+                  AND (? = 'All' OR blood_group = ?)
+                  AND (? = 'All' OR status = ?)
+                  AND (? = 'All' OR city = ?)
+                ORDER BY donor_id
+                LIMIT ? OFFSET ?
+                """;
+        int offset = (page - 1) * PAGE_SIZE;
 
-            sql += " LIMIT " + pageSize + " OFFSET " + ((currentPage - 1) * pageSize);
-
-            Statement st = con.createStatement();
-            ResultSet rs = st.executeQuery(sql);
-            DefaultTableModel model = (DefaultTableModel) jTable1.getModel();
-            model.setRowCount(0);
-            model.setColumnIdentifiers(new Object[]{"Donor ID", "Full Name", "NIC", "Blood Group", "Phone", "City", "Last Donation", "Next Eligible", "Status", "Actions"});
-            while (rs.next()) {
-                model.addRow(new Object[]{
-                    rs.getString("donor_id"),
-                    rs.getString("full_name"),
-                    rs.getString("nic"),
-                    rs.getString("blood_group"),
-                    rs.getString("phone"),
-                    rs.getString("city"),
-                    rs.getString("last_donation"),
-                    rs.getString("next_eligible"),
-                    rs.getString("status"),
-                    "View"
-                });
+        try (Connection connection = DBConnection.getConnection()) {
+            if (connection == null) {
+                return;
             }
-            con.close();
-        } catch (Exception e) {
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                String pattern = "%" + search + "%";
+                statement.setString(1, search);
+                statement.setString(2, pattern);
+                statement.setString(3, pattern);
+                statement.setString(4, pattern);
+                statement.setString(5, bloodGroup);
+                statement.setString(6, bloodGroup);
+                statement.setString(7, eligibility);
+                statement.setString(8, eligibility);
+                statement.setString(9, city);
+                statement.setString(10, city);
+                statement.setInt(11, PAGE_SIZE + 1);
+                statement.setInt(12, offset);
+
+                try (ResultSet rows = statement.executeQuery()) {
+                    java.util.List<Object[]> donors = new java.util.ArrayList<>();
+                    while (rows.next()) {
+                        donors.add(new Object[]{
+                            rows.getString("donor_id"),
+                            rows.getString("full_name"),
+                            rows.getString("nic"),
+                            rows.getString("blood_group"),
+                            rows.getString("phone"),
+                            rows.getString("city"),
+                            rows.getString("last_donation"),
+                            rows.getString("next_eligible"),
+                            rows.getString("status"),
+                            "View"
+                        });
+                    }
+                    if (page > 1 && donors.isEmpty()) {
+                        return;
+                    }
+                    boolean hasNextPage = donors.size() > PAGE_SIZE;
+                    if (hasNextPage) {
+                        donors.remove(PAGE_SIZE);
+                    }
+                    DefaultTableModel model = (DefaultTableModel) jTable1.getModel();
+                    model.setDataVector(donors.toArray(Object[][]::new),
+                            new Object[]{"Donor ID", "Full Name", "NIC", "Blood Group", "Phone",
+                                "City", "Last Donation", "Next Eligible", "Status", "Actions"});
+                    currentPage = page;
+                    updatePaging(donors.size(), hasNextPage);
+                }
+            }
+        } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "Load Error: " + e.getMessage());
         }
     }
 
-   
+    private void updatePaging(int count, boolean hasNextPage) {
+        int offset = (currentPage - 1) * PAGE_SIZE;
+        int lastKnownPage = currentPage + (hasNextPage ? 1 : 0);
+        jLabel18.setText(count == 0 ? "No donors to show"
+                : "Showing donors " + (offset + 1) + "–" + (offset + count));
+        jButton2.setEnabled(currentPage > 1);
+        jButton3.setEnabled(lastKnownPage >= 2);
+        jButton4.setEnabled(lastKnownPage >= 3);
+        jButton5.setEnabled(hasNextPage);
+        jButton6.setEnabled(currentPage > 1);
+    }
+
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -596,6 +658,10 @@ public class Donors extends javax.swing.JFrame {
     }//GEN-LAST:event_jButton7ActionPerformed
 
     private void jButton8ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton8ActionPerformed
+        jButton7ActionPerformed(evt);
+    }//GEN-LAST:event_jButton8ActionPerformed
+
+    private void jButton9ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton9ActionPerformed
        
     // 1. Check if donor is selected
     int row = jTable1.getSelectedRow();
@@ -653,17 +719,6 @@ public class Donors extends javax.swing.JFrame {
     } catch (Exception e) {
         JOptionPane.showMessageDialog(this, "Save Error: " + e.getMessage());
     }
-
-    }//GEN-LAST:event_jButton8ActionPerformed
-
-    private void jButton9ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton9ActionPerformed
-   
-    // 1. Go to next page
-    currentPage++;
-    
-    // 2. Load that page
-    loadDonorsPage();
-
     }//GEN-LAST:event_jButton9ActionPerformed
 
     private void jButton15ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton15ActionPerformed
@@ -694,7 +749,7 @@ public class Donors extends javax.swing.JFrame {
     private void jButton13ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton13ActionPerformed
       
     // Screening button - go to Screening form
-    new Screening().setVisible(true);
+    new Screenings().setVisible(true);
     this.dispose();
 
     }//GEN-LAST:event_jButton13ActionPerformed
@@ -708,11 +763,7 @@ public class Donors extends javax.swing.JFrame {
     }//GEN-LAST:event_jButton16ActionPerformed
 
     private void jButton17ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton17ActionPerformed
-      
-    // Hospital Requests button - go to Hospital Requests form
-    new HospitalRequest().setVisible(true);
-    this.dispose();
-
+        javax.swing.JOptionPane.showMessageDialog(this, "The Hospital Requests screen is unavailable.");
     }//GEN-LAST:event_jButton17ActionPerformed
 
     private void jButton18ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton18ActionPerformed
@@ -724,51 +775,19 @@ public class Donors extends javax.swing.JFrame {
     }//GEN-LAST:event_jButton18ActionPerformed
 
     private void jTextField1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jTextField1ActionPerformed
-        
-    // Search box - filter as you type
-    String search = jTextField1.getText().trim();
-    String bloodGroup = jComboBox1.getSelectedItem().toString(); // A+
-    String eligibility = jComboBox2.getSelectedItem().toString(); // eligible
-    String city = jComboBox3.getSelectedItem().toString(); // Colombo
-
-    loadDonors(search, bloodGroup, eligibility, city);
-
+        loadDonors();
     }//GEN-LAST:event_jTextField1ActionPerformed
 
     private void jComboBox2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jComboBox2ActionPerformed
-       
-    // Blood Group filter - jComboBox2
-    String search = jTextField1.getText().trim();
-    String bloodGroup = jComboBox2.getSelectedItem().toString(); // A+ / All
-    String eligibility = jComboBox3.getSelectedItem().toString(); // eligible
-    String city = jComboBox1.getSelectedItem().toString(); // Colombo - check your name
-
-    loadDonors(search, bloodGroup, eligibility, city);
-
+        loadDonors();
     }//GEN-LAST:event_jComboBox2ActionPerformed
 
     private void jComboBox1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jComboBox1ActionPerformed
-        
-    // Eligibility filter - jComboBox1
-    String search = jTextField1.getText().trim();
-    String bloodGroup = jComboBox2.getSelectedItem().toString(); // Blood Group
-    String eligibility = jComboBox1.getSelectedItem().toString(); // eligible / Deferred / All
-    String city = jComboBox3.getSelectedItem().toString(); // City
-
-    loadDonors(search, bloodGroup, eligibility, city);
-
+        loadDonors();
     }//GEN-LAST:event_jComboBox1ActionPerformed
 
     private void jComboBox3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jComboBox3ActionPerformed
-    
-    // City filter - jComboBox3
-    loadDonors(
-        jTextField1.getText().trim(), // Search
-        jComboBox2.getSelectedItem().toString(), // Blood Group
-        jComboBox1.getSelectedItem().toString(), // Eligibility
-        jComboBox3.getSelectedItem().toString()  // City
-    );
-
+        loadDonors();
     }//GEN-LAST:event_jComboBox3ActionPerformed
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
@@ -817,7 +836,7 @@ public class Donors extends javax.swing.JFrame {
 
             JOptionPane.showMessageDialog(this, "Donor Added Successfully!");
             // Refresh table
-            loadDonors("", "All", "All", "All");
+            loadDonors();
 
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, e.getMessage());

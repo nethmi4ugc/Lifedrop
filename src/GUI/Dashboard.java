@@ -1007,7 +1007,7 @@ public  class Dashboard extends javax.swing.JFrame {
 
         int confirm = javax.swing.JOptionPane.showConfirmDialog(this, "Do you want to logout?", "Logout", javax.swing.JOptionPane.YES_NO_OPTION);
         if (confirm == 0) {
-            new Login().setVisible(true);
+            new LifeDropLogin().setVisible(true);
             this.dispose();
             javax.swing.JOptionPane.showMessageDialog(null, "Logged Out Successfully!");
         }

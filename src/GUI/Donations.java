@@ -1132,7 +1132,7 @@ public class Donations extends javax.swing.JFrame {
 
     private void jButton17ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton17ActionPerformed
          
-    new DonorDirectory().setVisible(true);
+    new Donors().setVisible(true);
     this.dispose();
 
     }//GEN-LAST:event_jButton17ActionPerformed
@@ -1158,10 +1158,7 @@ public class Donations extends javax.swing.JFrame {
     }//GEN-LAST:event_jButton21ActionPerformed
 
     private void jButton22ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton22ActionPerformed
-         
-    new HospitalRequests().setVisible(true);
-    this.dispose();
-
+        javax.swing.JOptionPane.showMessageDialog(this, "The Hospital Requests screen is unavailable.");
     }//GEN-LAST:event_jButton22ActionPerformed
 
     private void jButton23ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton23ActionPerformed
