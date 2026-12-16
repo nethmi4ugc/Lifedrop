@@ -24,6 +24,20 @@ public class Screenings extends javax.swing.JFrame {
         loadPendingScreenings();
     }
 
+    void loadDonorForScreening(String donorId, String donorName, String bloodGroup) {
+        selectedDonorId = donorId;
+        jTextField1.setText(donorId);
+        jLabel14.setText("Donor - " + donorName);
+        jLabel15.setText("Blood Group - " + bloodGroup);
+        jTextField2.requestFocusInWindow();
+    }
+
+    private void clearSelectedDonor() {
+        selectedDonorId = "";
+        jLabel14.setText("Donor -");
+        jLabel15.setText("Blood Group -");
+    }
+
     // 1. DB CONNECTION
     public Connection getConn() throws Exception {
         Class.forName("com.mysql.cj.jdbc.Driver");
@@ -67,7 +81,7 @@ public class Screenings extends javax.swing.JFrame {
         jTextField6.setText("");
         jTextField7.setText("");
         selectedScreeningId = -1;
-        selectedDonorId = "";
+        clearSelectedDonor();
     }
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(Screenings.class.getName());
@@ -597,41 +611,33 @@ public class Screenings extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
-
-   
-    String search = jTextField1.getText().trim();
-
-    if (search.isEmpty()) {
-        JOptionPane.showMessageDialog(this, "Please enter Donor ID or NIC to search!");
-        return;
-    }
-
-    // 2. Database eken donor wa hoyanna
-    try {
-        Connection con = DriverManager.getConnection(
-            "jdbc:mysql://localhost:3306/bloodbank", "root", "");
-        String sql = "SELECT name, blood_group FROM donors WHERE donor_id = ? OR nic = ?";
-        PreparedStatement pst = con.prepareStatement(sql);
-        pst.setString(1, search);
-        pst.setString(2, search);
-        ResultSet rs = pst.executeQuery();
-
-        if (rs.next()) {
-            // 3. Labuna nam labels wala pennanna
-            // jLabel11 = Donor - , jLabel12 = Blood Group -
-            jLabel11.setText("Donor - " + rs.getString("name"));
-            jLabel12.setText("Blood Group - " + rs.getString("blood_group"));
-        } else {
-            JOptionPane.showMessageDialog(this, "Donor not found!");
-            jLabel11.setText("Donor - ");
-            jLabel12.setText("Blood Group - ");
+        String search = jTextField1.getText().trim();
+        clearSelectedDonor();
+        if (search.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please enter Donor ID or NIC to search.");
+            return;
         }
-        con.close();
-    } catch (Exception e) {
-        JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
-    }
 
-
+        String sql = "SELECT donor_id, full_name, blood_group FROM donors WHERE donor_id = ? OR nic = ?";
+        try (Connection connection = DBConnection.getConnection()) {
+            if (connection == null) {
+                return;
+            }
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setString(1, search);
+                statement.setString(2, search);
+                try (ResultSet rows = statement.executeQuery()) {
+                    if (rows.next()) {
+                        loadDonorForScreening(rows.getString("donor_id"), rows.getString("full_name"),
+                                rows.getString("blood_group"));
+                    } else {
+                        JOptionPane.showMessageDialog(this, "Donor not found.");
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+        }
     }//GEN-LAST:event_jButton1ActionPerformed
 
     private void jTextField3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jTextField3ActionPerformed
@@ -640,7 +646,7 @@ public class Screenings extends javax.swing.JFrame {
         JOptionPane.showMessageDialog(this, "Search a donor first!");
         return;
     }
-    if (jTextField1.getText().isEmpty() || jTextField2.getText().isEmpty()) {
+    if (jTextField2.getText().isBlank() || jTextField3.getText().isBlank()) {
         JOptionPane.showMessageDialog(this, "Enter Weight and Hemoglobin!");
         return;
     }
@@ -649,13 +655,13 @@ public class Screenings extends javax.swing.JFrame {
         String sql = "INSERT INTO screenings (donor_id, blood_group, weight, hb, bp, pulse, temperature, conditions, status) VALUES (?,?,?,?,?,?,?,?, 'VITALS_SAVED')";
         PreparedStatement pst = con.prepareStatement(sql);
         pst.setString(1, selectedDonorId);
-        pst.setString(2, jLabel11.getText().replace("Blood Group - ", ""));
-        pst.setDouble(3, Double.parseDouble(jTextField1.getText()));
-        pst.setDouble(4, Double.parseDouble(jTextField2.getText()));
-        pst.setString(5, jTextField3.getText());
-        pst.setString(6, jTextField4.getText());
-        pst.setString(7, jTextField5.getText());
-        pst.setString(8, jTextField6.getText());
+        pst.setString(2, jLabel15.getText().replace("Blood Group - ", ""));
+        pst.setDouble(3, Double.parseDouble(jTextField2.getText().trim()));
+        pst.setDouble(4, Double.parseDouble(jTextField3.getText().trim()));
+        pst.setString(5, jTextField4.getText());
+        pst.setString(6, jTextField5.getText());
+        pst.setString(7, jTextField6.getText());
+        pst.setString(8, jTextField7.getText());
         pst.executeUpdate();
         con.close();
         JOptionPane.showMessageDialog(this, "Vitals Saved! Sent to Doctor for review.");
@@ -729,14 +735,7 @@ public class Screenings extends javax.swing.JFrame {
     }//GEN-LAST:event_jButton10ActionPerformed
 
     private void jButton11ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton11ActionPerformed
-                                             
-    // Hospital Request page eka open karanna
-    HospitalRequest hospital = new HospitalRequest();
-    hospital.setVisible(true);
-    
-    // Dan thiyena Screenings page eka close karanna
-    this.dispose();
-
+        javax.swing.JOptionPane.showMessageDialog(this, "The Hospital Requests screen is unavailable.");
     }//GEN-LAST:event_jButton11ActionPerformed
 
     private void jButton12ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton12ActionPerformed
@@ -762,7 +761,7 @@ public class Screenings extends javax.swing.JFrame {
 
     if (confirm == JOptionPane.YES_OPTION) {
         // Login page eka open karanna
-        Login login = new Login();
+        LifeDropLogin login = new LifeDropLogin();
         login.setVisible(true);
         
         // Dan thiyena Screenings page eka close karanna
@@ -805,8 +804,8 @@ public class Screenings extends javax.swing.JFrame {
 
         // 4. Doctor Review Table ekata add karanna (jTable1)
         // Donor name eka jLabel11 eken ganna
-        String donorName = jLabel11.getText().replace("Donor - ", "");
-        String bloodGroup = jLabel12.getText().replace("Blood Group - ", "");
+        String donorName = jLabel14.getText().replace("Donor - ", "");
+        String bloodGroup = jLabel15.getText().replace("Blood Group - ", "");
 
         DefaultTableModel model = (DefaultTableModel) jTable1.getModel();
         // Screening ID eka auto hadanna - SCR + row count
@@ -862,28 +861,8 @@ public class Screenings extends javax.swing.JFrame {
     }//GEN-LAST:event_jToggleButton1ActionPerformed
 
     private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
-                                            
-    // Search box eka clear karanna
-    jTextField1.setText("");
-
-    // Vitals tika clear karanna
-    jTextField2.setText(""); // Weight
-    jTextField3.setText(""); // Hemoglobin
-    jTextField4.setText(""); // Blood Pressure
-    jTextField5.setText(""); // Pulse
-    jTextField6.setText(""); // Temperature
-    jTextField7.setText(""); // Pre-existing Conditions
-
-    // Doctor Remarks box eka thiyenawanam eka clear karanna
-    jTextField8.setText("");
-
-    // Donor labels tika aye mulata ganna
-    jLabel11.setText("Donor - ");
-    jLabel12.setText("Blood Group - ");
-
-    // Cursor eka aye Search box ekata ganna
-    jTextField1.requestFocus();
-
+        clearForm();
+        jTextField1.requestFocusInWindow();
     }//GEN-LAST:event_jButton2ActionPerformed
 
     private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton3ActionPerformed
