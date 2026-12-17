@@ -1,3 +1,5 @@
+package GUI;
+
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
@@ -119,7 +121,7 @@ public  class Dashboard extends javax.swing.JFrame {
         jScrollPane3.setMaximumSize(new java.awt.Dimension(800, 600));
         jScrollPane3.setMinimumSize(new java.awt.Dimension(800, 600));
         jScrollPane3.setName(""); // NOI18N
-        jScrollPane3.setPreferredSize(new java.awt.Dimension(800, 400));
+        jScrollPane3.setPreferredSize(new java.awt.Dimension(800, 600));
 
         jPanel2.setBackground(new java.awt.Color(204, 204, 204));
         jPanel2.setPreferredSize(new java.awt.Dimension(1083, 700));
@@ -1005,7 +1007,7 @@ public  class Dashboard extends javax.swing.JFrame {
 
         int confirm = javax.swing.JOptionPane.showConfirmDialog(this, "Do you want to logout?", "Logout", javax.swing.JOptionPane.YES_NO_OPTION);
         if (confirm == 0) {
-            new Login().setVisible(true);
+            new LifeDropLogin().setVisible(true);
             this.dispose();
             javax.swing.JOptionPane.showMessageDialog(null, "Logged Out Successfully!");
         }

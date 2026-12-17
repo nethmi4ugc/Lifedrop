@@ -4,6 +4,12 @@
  */
 package GUI;
 
+import java.awt.Dimension;
+import javax.swing.JOptionPane;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.table.DefaultTableModel;
+
 /**
  *
  * @author Kavishka Gimshan
@@ -452,7 +458,7 @@ public class Reports extends javax.swing.JFrame {
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
             .addGroup(jPanel5Layout.createSequentialGroup()
                 .addGap(78, 78, 78)
-                .addComponent(jButton4, javax.swing.GroupLayout.DEFAULT_SIZE, 136, Short.MAX_VALUE)
+                .addComponent(jButton4, javax.swing.GroupLayout.PREFERRED_SIZE, 136, Short.MAX_VALUE)
                 .addContainerGap())
         );
         jPanel5Layout.setVerticalGroup(
@@ -932,14 +938,7 @@ public class Reports extends javax.swing.JFrame {
     }//GEN-LAST:event_jButton12ActionPerformed
 
     private void jButton13ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton13ActionPerformed
-                                               
-    // Hospital Requests page eka open karanna
-    HospitalRequest hospital = new HospitalRequest();
-    hospital.setVisible(true);
-    
-    // Dan thiyena page eka close karanna
-    this.dispose();
-
+        javax.swing.JOptionPane.showMessageDialog(this, "The Hospital Requests screen is unavailable.");
     }//GEN-LAST:event_jButton13ActionPerformed
 
     private void jButton14ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton14ActionPerformed
@@ -963,7 +962,7 @@ public class Reports extends javax.swing.JFrame {
 
     if (confirm == JOptionPane.YES_OPTION) {
         // Login page eka open karanna
-        Login login = new Login();
+        LifeDropLogin login = new LifeDropLogin();
         login.setVisible(true);
         
         // Dan thiyena page eka close karanna
@@ -983,6 +982,14 @@ public class Reports extends javax.swing.JFrame {
 
     }//GEN-LAST:event_jButton9ActionPerformed
 
+    private void showReport(DefaultTableModel model, String summary) {
+        JTable results = new JTable(model);
+        results.setDefaultEditor(Object.class, null);
+        results.setPreferredScrollableViewportSize(new Dimension(680, 160));
+        JOptionPane.showMessageDialog(this, new Object[]{summary, new JScrollPane(results)},
+                "Report Preview", JOptionPane.INFORMATION_MESSAGE);
+    }
+
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
                                                
     String reportType = jComboBox1.getSelectedItem().toString();
@@ -992,11 +999,11 @@ public class Reports extends javax.swing.JFrame {
     // Oya eke names wenas nam me tika wenas karanna
 
     // 3. Table eka clear karala aluth data danna
-    DefaultTableModel model = (DefaultTableModel) jTable1.getModel();
-    model.setRowCount(0); // Parana data ain karanna
+    DefaultTableModel model = new DefaultTableModel();
 
     // 4. Report Type eka anuwa data danna
     if (reportType.equals("Donation Summary")) {
+        model.setColumnIdentifiers(new String[]{"Blood Group", "Collected", "Used", "Status"});
         // Donation Summary Report
         model.addRow(new Object[]{"O+", 64, 58, "Good"});
         model.addRow(new Object[]{"A+", 45, 42, "Good"});
@@ -1008,6 +1015,7 @@ public class Reports extends javax.swing.JFrame {
         model.addRow(new Object[]{"AB-", 26, 24, "Good"});
 
     } else if (reportType.equals("Inventory & Distribution Summary")) {
+        model.setColumnIdentifiers(new String[]{"Blood Group", "Available", "Requested", "Status"});
         // Inventory Report
         model.addRow(new Object[]{"O+", 120, 58, "In Stock"});
         model.addRow(new Object[]{"A+", 95, 42, "In Stock"});
@@ -1019,6 +1027,7 @@ public class Reports extends javax.swing.JFrame {
         model.addRow(new Object[]{"AB-", 40, 24, "In Stock"});
 
     } else if (reportType.equals("Donor Eligibility Report")) {
+        model.setColumnIdentifiers(new String[]{"Donor", "Blood Group", "Status", "Remarks"});
         // Eligibility Report
         model.addRow(new Object[]{"Kamal Perera", "O+", "APPROVED", "Eligible"});
         model.addRow(new Object[]{"Nimal Silva", "A+", "APPROVED", "Eligible"});
@@ -1027,11 +1036,12 @@ public class Reports extends javax.swing.JFrame {
 
     } else {
         // Anith report types walata default
-        model.addRow(new Object[]{"No Data", "-", "-", "-"});
+        model.setColumnIdentifiers(new String[]{"Status"});
+        model.addRow(new Object[]{"No Data"});
     }
 
     // 5. Message eka pennanna
-    JOptionPane.showMessageDialog(this,
+    showReport(model,
         reportType + " Generated Successfully!\n" +
         "Total Rows: " + model.getRowCount());
 
@@ -1039,37 +1049,21 @@ public class Reports extends javax.swing.JFrame {
 
     private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
                                               
-    // 1. Me panel eke Report Type eka ganna
-    // jComboBox2 = Inventory panel eke dropdown eka (Inventory & Distribution Summary)
-    String reportType = jComboBox2.getSelectedItem().toString();
+    String reportType = "Inventory & Distribution Summary";
+    String dateRange = jComboBox2.getSelectedItem().toString();
 
-    // 2. Data Range eka ganna
-    // jComboBox3 = Data Range dropdown eka (Custom 01 Nov 2026 - 10 Dec 2026)
-    String dateRange = jComboBox3.getSelectedItem().toString();
+    DefaultTableModel model = new DefaultTableModel(new String[]{"Blood Group", "Available", "Requested", "Balance", "Status"}, 0);
 
-    // 3. Inventory Table eka clear karala aluth data danna
-    // Oya inventory table eka jTable2 nam meka jTable2 karanna
-    // Danata Reports page eke main table eka jTable1 nam eka use karanna
-    DefaultTableModel model = (DefaultTableModel) jTable1.getModel();
-    model.setRowCount(0);
+    model.addRow(new Object[]{"O+", 120, 58, 62, "In Stock"});
+    model.addRow(new Object[]{"A+", 95, 42, 53, "In Stock"});
+    model.addRow(new Object[]{"B+", 80, 35, 45, "In Stock"});
+    model.addRow(new Object[]{"AB+", 25, 12, 13, "Low Stock"});
+    model.addRow(new Object[]{"O-", 10, 14, -4, "Critical! - Need Donors"});
+    model.addRow(new Object[]{"A-", 18, 14, 4, "Low Stock"});
+    model.addRow(new Object[]{"B-", 20, 14, 6, "Low Stock"});
+    model.addRow(new Object[]{"AB-", 40, 24, 16, "In Stock"});
 
-    // 4. Inventory & Distribution data danna
-    if (reportType.equals("Inventory & Distribution Summary")) {
-        model.addRow(new Object[]{"O+", 120, 58, 62, "In Stock"});
-        model.addRow(new Object[]{"A+", 95, 42, 53, "In Stock"});
-        model.addRow(new Object[]{"B+", 80, 35, 45, "In Stock"});
-        model.addRow(new Object[]{"AB+", 25, 12, 13, "Low Stock"});
-        model.addRow(new Object[]{"O-", 10, 14, -4, "Critical! - Need Donors"});
-        model.addRow(new Object[]{"A-", 18, 14, 4, "Low Stock"});
-        model.addRow(new Object[]{"B-", 20, 14, 6, "Low Stock"});
-        model.addRow(new Object[]{"AB-", 40, 24, 16, "In Stock"});
-    }
-
-    // 5. Chart eka refresh karanna (oya BloodChartPanel eka dala thiyenawanam)
-    // chartPanel.repaint();
-
-    // 6. Message eka pennanna
-    JOptionPane.showMessageDialog(this,
+    showReport(model,
         reportType + " Generated Successfully!\n" +
         "Data Range: " + dateRange + "\n" +
         "Total Blood Groups: " + model.getRowCount() + "\n" +
@@ -1084,8 +1078,7 @@ public class Reports extends javax.swing.JFrame {
     String reportType = "Hospital Requests Report";
 
     // 2. Table eka clear karala aluth data danna
-    DefaultTableModel model = (DefaultTableModel) jTable1.getModel();
-    model.setRowCount(0);
+    DefaultTableModel model = new DefaultTableModel(new String[]{"Hospital", "Blood Group", "Requested", "Fulfilled", "Status"}, 0);
 
     // 3. Hospital Requests / Fulfilled Requests data danna
     // Hospital, Blood Group, Requested, Fulfilled, Status
@@ -1099,7 +1092,7 @@ public class Reports extends javax.swing.JFrame {
     model.addRow(new Object[]{"Kalutara Hospital", "AB-", 9, 9, "Fulfilled"});
 
     // 4. Message eka pennanna
-    JOptionPane.showMessageDialog(this,
+    showReport(model,
         reportType + " Generated Successfully!\n" +
         "Total Requests: " + model.getRowCount() + "\n" +
         "Fulfilled: 6 | Partial: 1 | Pending: 1\n" +
@@ -1113,8 +1106,7 @@ public class Reports extends javax.swing.JFrame {
     String reportType = "Vitals, Deferral & Lab Test Report";
 
     // 2. Table eka clear karala aluth data danna
-    DefaultTableModel model = (DefaultTableModel) jTable1.getModel();
-    model.setRowCount(0);
+    DefaultTableModel model = new DefaultTableModel(new String[]{"Donor", "Blood Group", "Weight", "Hemoglobin", "Status", "Lab Test", "Remarks"}, 0);
 
     // 3. Vitals / Deferral / Lab Test data danna
     // Donor, Blood Group, Weight, Hb, Status, Lab Test, Reason
@@ -1128,7 +1120,7 @@ public class Reports extends javax.swing.JFrame {
     model.addRow(new Object[]{"Sahan Wijeratne", "AB+", "80.0", "15.1", "APPROVED", "Cleared", "-"});
 
     // 4. Message eka pennanna - Summary ekka
-    JOptionPane.showMessageDialog(this,
+    showReport(model,
         reportType + " Generated Successfully!\n" +
         "Total Screened: " + model.getRowCount() + "\n" +
         "Approved: 5 | Rejected: 2 | Re-test: 1\n" +
@@ -1141,12 +1133,11 @@ public class Reports extends javax.swing.JFrame {
                                                 
     String reportType = jComboBox1.getSelectedItem().toString();
     String dataRange = jComboBox2.getSelectedItem().toString();
-    String bloodGroup = jComboBox3.getSelectedItem().toString();
+    String bloodGroup = jComboBox3.getSelectedItem().toString().trim();
     String exportFormat = jComboBox4.getSelectedItem().toString();
 
     // 2. Table eka clear karanna
-    DefaultTableModel model = (DefaultTableModel) jTable1.getModel();
-    model.setRowCount(0);
+    DefaultTableModel model = new DefaultTableModel(new String[]{"Blood Group", "Available", "Requested", "Status"}, 0);
 
     // 3. Blood Group filter eka anuwa data danna
     // All Group nam okkoma, naththan e group eka witharak
@@ -1171,27 +1162,14 @@ public class Reports extends javax.swing.JFrame {
         model.addRow(new Object[]{bloodGroup, 20, 18, "Good"});
     }
 
-    // 4. Export Format eka anuwa message eka wenas karanna
-    String exportMsg = "";
-    if (exportFormat.equals("PDF Document (.pdf)")) {
-        exportMsg = "PDF file is ready to download!";
-    } else if (exportFormat.contains("Excel")) {
-        exportMsg = "Excel file is ready to download!";
-    } else if (exportFormat.contains("CSV")) {
-        exportMsg = "CSV file is ready to download!";
-    } else {
-        exportMsg = "Report is ready to view!";
-    }
-
     // 5. Final Message eka
-    JOptionPane.showMessageDialog(this,
+    showReport(model,
         "Custom Report Generated Successfully!\n\n" +
         "Report Type: " + reportType + "\n" +
         "Data Range: " + dataRange + "\n" +
         "Blood Group: " + bloodGroup + "\n" +
         "Export Format: " + exportFormat + "\n" +
-        "Total Rows: " + model.getRowCount() + "\n\n" +
-        exportMsg);
+        "Total Rows: " + model.getRowCount());
 
     }//GEN-LAST:event_jButton5ActionPerformed
 

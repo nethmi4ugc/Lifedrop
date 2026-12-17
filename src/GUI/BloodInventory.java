@@ -4,6 +4,11 @@
  */
 package GUI;
 
+import javax.swing.JOptionPane;
+import javax.swing.RowFilter;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableRowSorter;
+
 /**
  *
  * @author Kavishka Gimshan
@@ -12,11 +17,43 @@ public class BloodInventory extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(BloodInventory.class.getName());
 
+    private static final int PAGE_SIZE = 15;
+    private int currentPage = 1;
+    private final TableRowSorter<DefaultTableModel> inventorySorter;
+
     /**
      * Creates new form BloodInventory
      */
     public BloodInventory() {
         initComponents();
+        DefaultTableModel model = (DefaultTableModel) jTable1.getModel();
+        model.setRowCount(0);
+        inventorySorter = new TableRowSorter<>(model);
+        jTable1.setRowSorter(inventorySorter);
+        loadPage(1);
+    }
+
+    private int getPageCount() {
+        int rowCount = jTable1.getModel().getRowCount();
+        return Math.max(1, (rowCount + PAGE_SIZE - 1) / PAGE_SIZE);
+    }
+
+    private void loadPage(int page) {
+        int pageCount = getPageCount();
+        currentPage = Math.max(1, Math.min(page, pageCount));
+        int firstRow = (currentPage - 1) * PAGE_SIZE;
+        inventorySorter.setRowFilter(new RowFilter<DefaultTableModel, Integer>() {
+            @Override
+            public boolean include(Entry<? extends DefaultTableModel, ? extends Integer> entry) {
+                int row = entry.getIdentifier();
+                return row >= firstRow && row < firstRow + PAGE_SIZE;
+            }
+        });
+        jButton3.setEnabled(currentPage > 1);
+        jButton5.setEnabled(pageCount >= 2);
+        jButton6.setEnabled(pageCount >= 3);
+        jButton7.setEnabled(currentPage < pageCount);
+        jButton8.setEnabled(currentPage < pageCount);
     }
 
     /**
@@ -726,6 +763,8 @@ public class BloodInventory extends javax.swing.JFrame {
         "Available"
     });
 
+    loadPage(getPageCount());
+
     // 3. Success message eka
     JOptionPane.showMessageDialog(this,
         "Stock Entry Added Successfully!\n\n" +
@@ -771,14 +810,7 @@ public class BloodInventory extends javax.swing.JFrame {
     }//GEN-LAST:event_jButton13ActionPerformed
 
     private void jButton14ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton14ActionPerformed
-                                              
-    // Hospital Requests page eka open karanna
-    HospitalRequests hospital = new HospitalRequests();
-    hospital.setVisible(true);
-
-    // Dan thiyena page eka close karanna
-    this.dispose();
-
+        javax.swing.JOptionPane.showMessageDialog(this, "The Hospital Requests screen is unavailable.");
     }//GEN-LAST:event_jButton14ActionPerformed
 
     private void jButton15ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton15ActionPerformed
@@ -802,7 +834,7 @@ public class BloodInventory extends javax.swing.JFrame {
 
     if (confirm == JOptionPane.YES_OPTION) {
         // Login page eka open karanna
-        Login login = new Login();
+        LifeDropLogin login = new LifeDropLogin();
         login.setVisible(true);
 
         // Dan thiyena page eka close karanna
@@ -845,59 +877,27 @@ public class BloodInventory extends javax.swing.JFrame {
     }//GEN-LAST:event_jButton11ActionPerformed
 
     private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton3ActionPerformed
-                                             
-    // < = Previous Page ekata yanna
-    if (currentPage > 1) {
-        currentPage--; // Page eka 1kin adu karanna
-        loadPage(currentPage); // Aluth page eke data load karanna
-    } else {
-        JOptionPane.showMessageDialog(this, "You are already on Page 1!");
-    }
-
+        loadPage(currentPage - 1);
     }//GEN-LAST:event_jButton3ActionPerformed
 
     private void jButton4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton4ActionPerformed
-                                              
-    // Page 1 ekata yanna
-    currentPage = 1;
-    loadPage(currentPage);
-
+        loadPage(1);
     }//GEN-LAST:event_jButton4ActionPerformed
 
     private void jButton5ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton5ActionPerformed
-                                             
-    // Page 2 ekata yanna
-    currentPage = 2;
-    loadPage(currentPage);
-
+        loadPage(2);
     }//GEN-LAST:event_jButton5ActionPerformed
 
     private void jButton6ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton6ActionPerformed
-                                         
-    // Page 3 ekata yanna
-    currentPage = 3;
-    loadPage(currentPage);
-     
+        loadPage(3);
     }//GEN-LAST:event_jButton6ActionPerformed
 
     private void jButton7ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton7ActionPerformed
-                                             
-    // > = Next Page ekata yanna
-    if (currentPage < totalPages) {
-        currentPage++; // Page eka 1kin wadi karanna
-        loadPage(currentPage); // Aluth page eke data load karanna
-    } else {
-        JOptionPane.showMessageDialog(this, "You are already on Last Page (Page 3)!");
-    }
-
+        loadPage(currentPage + 1);
     }//GEN-LAST:event_jButton7ActionPerformed
 
     private void jButton8ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton8ActionPerformed
-                                             
-    // >> = Last Page ekata yanna (Page 3)
-    currentPage = totalPages; // totalPages = 3
-    loadPage(currentPage);
-
+        loadPage(getPageCount());
     }//GEN-LAST:event_jButton8ActionPerformed
 
     /**
